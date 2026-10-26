@@ -49,6 +49,9 @@ export default function VivaExamPage() {
   const [answer, setAnswer] = useState('');
   const [questionCount, setQuestionCount] = useState(0);
   const [loadingAI, setLoadingAI] = useState(true); // true initially to fetch first question
+  // Adaptive difficulty state — threads through each question round
+  const [currentDifficulty, setCurrentDifficulty] = useState(null);
+  const [lastAnswerQuality, setLastAnswerQuality] = useState(null);
   
   // Media State
   const [micOn, setMicOn]     = useState(true);
@@ -124,11 +127,14 @@ export default function VivaExamPage() {
         setMeta(parsed);
         setTimeLeft((parsed.duration_minutes || 30) * 60);
         setTotalQuestions(session.total_questions || 5);
+        // Seed currentDifficulty from the session's configured difficulty
+        setCurrentDifficulty(session.difficulty || 'medium');
         
         // Fetch first question
-        const result = await getNextVivaQuestion(sessionId, [], 0);
+        const result = await getNextVivaQuestion(sessionId, [], 0, null, session.difficulty || 'medium');
         setCurrentAiQuestion(result.next_question);
         setMessages([{ role: 'ai', content: result.next_question }]);
+        if (result.next_difficulty) setCurrentDifficulty(result.next_difficulty);
         speakText(result.next_question);
       } catch (err) {
         toast({ type: 'error', title: 'Failed to initialize viva session' });
@@ -384,8 +390,18 @@ export default function VivaExamPage() {
     }
 
     try {
-      const result = await getNextVivaQuestion(sessionId, newMessages, questionCount + 1);
+      const result = await getNextVivaQuestion(
+        sessionId,
+        newMessages,
+        questionCount + 1,
+        lastAnswerQuality,
+        currentDifficulty
+      );
       
+      // Update adaptive difficulty state for the NEXT round
+      if (result.answer_quality) setLastAnswerQuality(result.answer_quality);
+      if (result.next_difficulty) setCurrentDifficulty(result.next_difficulty);
+
       if (result.evaluation_of_last_answer) {
         toast({ type: 'info', title: 'AI Feedback', message: result.evaluation_of_last_answer });
       }
@@ -473,9 +489,20 @@ export default function VivaExamPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-3">
-                  <span className="px-3 py-1 bg-primary-100 text-primary-700 text-xs font-bold tracking-wider uppercase rounded-full">
-                    Current Question
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1 bg-primary-100 text-primary-700 text-xs font-bold tracking-wider uppercase rounded-full">
+                      Current Question
+                    </span>
+                    {currentDifficulty && (
+                      <span className={`px-2 py-1 text-xs font-bold tracking-wider uppercase rounded-full ${
+                        currentDifficulty === 'easy' ? 'bg-success/10 text-success' :
+                        currentDifficulty === 'hard' ? 'bg-danger/10 text-danger' :
+                        'bg-warning/10 text-warning-text'
+                      }`}>
+                        {currentDifficulty}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xl md:text-2xl font-bold text-primary-950 leading-relaxed">"{currentAiQuestion}"</p>
                   <button 
                     onClick={() => speakText(currentAiQuestion)}

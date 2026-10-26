@@ -12,7 +12,7 @@ const express = require('express');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
-const swaggerUi = require('swagger-ui-express');
+const swaggerUi = require('../node_modules/swagger-ui-express/index.js');
 const swaggerFile = require('./swagger-output.json');
 
 const authRoutes = require('./routes/auth.routes');

@@ -50,10 +50,12 @@ export async function logVivaViolation(sessionId, type) {
 }
 
 /** Get next dynamic AI question */
-export async function getNextVivaQuestion(sessionId, transcriptMessages, currentQuestionCount) {
+export async function getNextVivaQuestion(sessionId, transcriptMessages, currentQuestionCount, lastAnswerQuality = null, currentDifficulty = null) {
   const { data } = await api.post(`/viva/sessions/${sessionId}/next-question`, {
     transcriptMessages,
-    currentQuestionCount
+    currentQuestionCount,
+    lastAnswerQuality,
+    currentDifficulty,
   });
   return data;
 }

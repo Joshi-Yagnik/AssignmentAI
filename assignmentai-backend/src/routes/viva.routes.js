@@ -988,7 +988,7 @@ router.post('/sessions/:id/violations', requireAuth, async (req, res) => {
 // ─── POST generate next viva question (AI Interviewer) ───────────────────────
 router.post('/sessions/:id/next-question', requireAuth, requireRole(['student']), async (req, res) => {
   try {
-    const { transcriptMessages, currentQuestionCount } = req.body;
+    const { transcriptMessages, currentQuestionCount, lastAnswerQuality = null, currentDifficulty = null } = req.body;
     
     // Fetch session details
     const { data: session, error } = await supabaseAdmin
@@ -1005,11 +1005,13 @@ router.post('/sessions/:id/next-question', requireAuth, requireRole(['student'])
     } catch (e) {}
 
     const result = await generateNextVivaQuestion(
-      session.subject, 
-      session.topic, 
-      session.difficulty, 
-      transcriptMessages, 
-      currentQuestionCount, 
+      session.subject,
+      session.topic,
+      session.difficulty,
+      currentDifficulty || session.difficulty,
+      lastAnswerQuality,
+      transcriptMessages,
+      currentQuestionCount,
       session.total_questions,
       assignmentContext
     );
@@ -1029,7 +1031,7 @@ router.post('/sessions/:id/evaluate', requireAuth, requireRole(['student']), asy
     // Fetch session details
     const { data: session, error } = await supabaseAdmin
       .from('viva_sessions')
-      .select('subject, topic, transcript, teacher_id, student_id')
+      .select('subject, topic, difficulty, transcript, teacher_id, student_id')
       .eq('id', req.params.id)
       .single();
     if (error || !session) throw new Error('Session not found');
@@ -1041,7 +1043,13 @@ router.post('/sessions/:id/evaluate', requireAuth, requireRole(['student']), asy
       if (parsedMeta.assignment) assignmentContext = parsedMeta.assignment;
     } catch (e) {}
 
-    const report = await evaluateVivaSession(session.subject, session.topic, transcriptMessages, assignmentContext);
+    const report = await evaluateVivaSession(
+      session.subject,
+      session.topic,
+      session.difficulty || 'medium',
+      transcriptMessages,
+      assignmentContext
+    );
     
     // Attach the actual chat transcript to the report so the student can view it
     report.transcript = transcriptMessages;
