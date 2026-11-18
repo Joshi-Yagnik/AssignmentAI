@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduVerify — Official Brand Identity & Logo Showcase</title>
+  <link rel="icon" type="image/svg+xml" href="/eduverify-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4338CA;
+      --primary-light: #6366F1;
+      --primary-dark: #1E1B4B;
+      --accent-cyan: #0EA5E9;
+      --accent-emerald: #10B981;
+      --surface-light: #F8FAFC;
+      --card-border: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background-color: var(--surface-light);
+      color: var(--text-main);
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: #EEF2FF;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      border: 1px solid #C7D2FE;
+    }
+    h1 {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #0F172A;
+      margin-bottom: 10px;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #4338CA 0%, #2563EB 50%, #06B6D4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .brand-card {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 36px;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .brand-card.dark {
+      background: #0B0F19;
+      border-color: #1E293B;
+      color: #FFFFFF;
+    }
+    .card-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-label.light-label { color: #64748B; }
+    .card-label.dark-label { color: #94A3B8; }
+    .logo-viewport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      min-height: 140px;
+    }
+    .logo-viewport img {
+      max-width: 100%;
+      height: auto;
+      max-height: 120px;
+    }
+    .anatomy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .feature-card {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .color-chip {
+      background: #FFFFFF;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      padding-bottom: 12px;
+      text-align: center;
+    }
+    .color-swatch {
+      height: 70px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    .color-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .color-hex {
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+    }
+    .size-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 32px;
+      justify-content: center;
+      padding: 24px;
+      background: #F1F5F9;
+      border-radius: 16px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .btn-download:hover {
+      background: var(--primary-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Official Brand Asset • Project EduVerify</div>
+      <h1>Brand Identity for <span>EduVerify</span></h1>
+      <p class="subtitle">
+        Designed for presentation to academic project guides &amp; evaluators. Incorporating education, AI verification, automated viva examination, and enterprise security.
+      </p>
+    </header>
+
+    <!-- 3D Render & Guide Presentation Kit -->
+    <div class="brand-card" style="margin-bottom: 40px; padding: 24px;">
+      <div class="card-label light-label">
+        <span>Concept 1: 3D High-Tech SaaS Logo Lockup (Guide Presentation)</span>
+        <a class="btn-download" href="/eduverify-render-lockup.jpg" download="EduVerify-3D-Lockup.jpg">Download HD Image</a>
+      </div>
+      <div style="text-align: center; border-radius: 14px; overflow: hidden; background: #FAFBFD; border: 1px solid var(--card-border);">
+        <img src="/eduverify-render-lockup.jpg" alt="EduVerify 3D Render Lockup" style="max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 12px;">
+      </div>
+    </div>
+
+    <!-- Complete Brand Identity & Stationery Mockup -->
+    <div class="brand-card" style="margin-bottom: 40px; padding: 24px;">
+      <div class="card-label light-label">
+        <span>Concept 2: Academic Brand Guidelines & Stationery Kit</span>
+        <a class="btn-download" href="/eduverify-brand-mockup.jpg" download="EduVerify-Brand-Mockup.jpg">Download Full Kit</a>
+      </div>
+      <div style="text-align: center; border-radius: 14px; overflow: hidden; background: #FAFBFD; border: 1px solid var(--card-border);">
+        <img src="/eduverify-brand-mockup.jpg" alt="EduVerify Brand Mockup & Guidelines" style="max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 12px;">
+      </div>
+    </div>
+
+    <!-- Main Logos Grid -->
+    <div class="card-grid">
+      <!-- Light Theme Logo -->
+      <div class="brand-card">
+        <div class="card-label light-label">
+          <span>Primary Brandmark (Light Mode)</span>
+          <a class="btn-download" href="/eduverify-logo.svg" download="EduVerify-Logo-Light.svg">Download SVG</a>
+        </div>
+        <div class="logo-viewport">
+          <img src="/eduverify-logo.svg" alt="EduVerify Logo Light Mode">
+        </div>
+      </div>
+
+      <!-- Dark Theme Logo -->
+      <div class="brand-card dark">
+        <div class="card-label dark-label">
+          <span>Inverse Brandmark (Dark Theme / Portal Header)</span>
+          <a class="btn-download" href="/eduverify-logo-dark.svg" download="EduVerify-Logo-Dark.svg" style="background:#4F46E5;">Download SVG</a>
+        </div>
+        <div class="logo-viewport">
+          <img src="/eduverify-logo-dark.svg" alt="EduVerify Logo Dark Mode">
+        </div>
+      </div>
+    </div>
+
+    <!-- Icon Scale & Favicon Verification -->
+    <div class="brand-card" style="margin-bottom: 40px;">
+      <div class="card-label light-label">
+        <span>App Icon &amp; Favicon Multi-scale Adaptability</span>
+        <a class="btn-download" href="/eduverify-icon.svg" download="EduVerify-Icon.svg">Download Icon SVG</a>
+      </div>
+      <div class="size-strip">
+        <div class="size-item">
+          <img src="/eduverify-icon.svg" style="width: 120px; height: 120px;" alt="120px">
+          <span>120 × 120 px (App Store / Cover)</span>
+        </div>
+        <div class="size-item">
+          <img src="/eduverify-icon.svg" style="width: 64px; height: 64px;" alt="64px">
+          <span>64 × 64 px (Sidebar)</span>
+        </div>
+        <div class="size-item">
+          <img src="/eduverify-icon.svg" style="width: 40px; height: 40px;" alt="40px">
+          <span>40 × 40 px (Navbar)</span>
+        </div>
+        <div class="size-item">
+          <img src="/eduverify-icon.svg" style="width: 24px; height: 24px;" alt="24px">
+          <span>24 × 24 px (Tab Icon)</span>
+        </div>
+        <div class="size-item">
+          <img src="/eduverify-icon.svg" style="width: 16px; height: 16px;" alt="16px">
+          <span>16 × 16 px (Favicon)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Design Anatomy Breakdown -->
+    <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 20px;">Design Anatomy &amp; Symbolism</h2>
+    <div class="anatomy-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background: #EEF2FF; color: #4338CA;">🎓</div>
+        <h3>1. "Edu" (Academic Excellence)</h3>
+        <p>The geometric graduation mortarboard cap anchors the academic domain—representing universities, coursework, assignments, and formal degree evaluation.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background: #ECFDF5; color: #059669;">🛡️</div>
+        <h3>2. "Verify" (Trust &amp; Shield)</h3>
+        <p>A reinforced security shield combined with an emerald checkmark symbolizes strict anti-plagiarism verification, rubric accuracy, and authenticated viva results.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon" style="background: #F0F9FF; color: #0284C7;">⚡</div>
+        <h3>3. AI Neural Circuitry</h3>
+        <p>Subtle orbital neural nodes and electric cyan accents showcase cutting-edge AI automated grading, LLM viva evaluation, and live proctoring.</p>
+      </div>
+    </div>
+
+    <!-- Brand Palette Guide -->
+    <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 20px;">Official Color Palette</h2>
+    <div class="color-grid">
+      <div class="color-chip">
+        <div class="color-swatch" style="background: #4338CA;"></div>
+        <div class="color-name">Royal Indigo</div>
+        <div class="color-hex">#4338CA</div>
+      </div>
+      <div class="color-chip">
+        <div class="color-swatch" style="background: #6366F1;"></div>
+        <div class="color-name">Electric Indigo</div>
+        <div class="color-hex">#6366F1</div>
+      </div>
+      <div class="color-chip">
+        <div class="color-swatch" style="background: #0EA5E9;"></div>
+        <div class="color-name">Neural Cyan</div>
+        <div class="color-hex">#0EA5E9</div>
+      </div>
+      <div class="color-chip">
+        <div class="color-swatch" style="background: #10B981;"></div>
+        <div class="color-name">Verify Emerald</div>
+        <div class="color-hex">#10B981</div>
+      </div>
+      <div class="color-chip">
+        <div class="color-swatch" style="background: #1E1B4B;"></div>
+        <div class="color-name">Midnight Navy</div>
+        <div class="color-hex">#1E1B4B</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="50%" stop-color="#4338CA" />
+      <stop offset="100%" stop-color="#1E1B4B" />
+    </linearGradient>
+
+    <!-- Shield Face Gradient -->
+    <linearGradient id="shieldGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#3730A3" />
+    </linearGradient>
+
+    <!-- Verification Check Glow -->
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <!-- Accent Gold / Cyan Glow -->
+    <linearGradient id="cyanSpark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadow -->
+    <filter id="dropShadow" x="-10%" y="-10%" width="125%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1E1B4B" flood-opacity="0.35" />
+    </filter>
+    
+    <!-- Inner Check Glow Filter -->
+    <filter id="checkGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#10B981" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Squircle Base -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)" filter="url(#dropShadow)" />
+
+  <!-- Subtle Ambient Circuit / Grid Ring -->
+  <circle cx="256" cy="256" r="180" stroke="url(#cyanSpark)" stroke-width="2" stroke-opacity="0.25" stroke-dasharray="8 8" />
+
+  <!-- Shield Shape (The 'Verify' Security Base) -->
+  <path d="M256 100 L380 148 C380 260 328 350 256 392 C184 350 132 260 132 148 Z" 
+        fill="url(#shieldGrad)" 
+        stroke="url(#cyanSpark)" 
+        stroke-width="4"
+        stroke-opacity="0.5" />
+
+  <!-- Academic Graduation Cap (The 'Edu' Element) -->
+  <!-- Cap Diamond Surface -->
+  <polygon points="256,128 360,172 256,216 152,172" fill="#FFFFFF" fill-opacity="0.95" />
+  <!-- Cap Underside / Depth -->
+  <path d="M192 195 L192 232 C192 254 220 268 256 268 C292 268 320 254 320 232 L320 195 L256 222 Z" fill="#E0E7FF" />
+  <!-- Tassel ribbon & bead -->
+  <path d="M344 178 L352 240 C352 248 346 254 340 254" stroke="#FBBF24" stroke-width="4" stroke-linecap="round" fill="none" />
+  <circle cx="256" cy="172" r="6" fill="#FBBF24" />
+  <circle cx="340" cy="254" r="4.5" fill="#F59E0B" />
+
+  <!-- Verification Checkmark (Bold, Vivid Trust Mark) -->
+  <path d="M208 300 L242 334 L308 262" 
+        stroke="url(#checkGrad)" 
+        stroke-width="26" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+        filter="url(#checkGlow)" />
+
+  <!-- AI Sparkle / Neural Dots -->
+  <circle cx="396" cy="148" r="8" fill="#38BDF8" />
+  <circle cx="116" cy="148" r="8" fill="#818CF8" />
+  <circle cx="256" cy="422" r="7" fill="#34D399" />
+</svg>
+
