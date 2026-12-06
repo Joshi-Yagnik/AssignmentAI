@@ -198,29 +198,33 @@ async function evaluateAllAnswers(pairs, evaluationContext, onProgress = async (
   } = evaluationContext;
 
   const perQuestionMax = totalQuestions > 0 ? Math.round(maxMarks / totalQuestions) : 10;
-  const results = [];
+  const results = new Array(pairs.length);
+  const CONCURRENCY = 3;
+  let completed = 0;
 
-  for (let i = 0; i < pairs.length; i++) {
-    const pair = pairs[i];
+  for (let start = 0; start < pairs.length; start += CONCURRENCY) {
+    const batch = pairs.slice(start, start + CONCURRENCY);
+    await Promise.all(
+      batch.map(async (pair, offset) => {
+        const idx = start + offset;
+        console.log(`[EvalEngine] Evaluating Q${pair.questionNumber} (${idx + 1}/${pairs.length})...`);
 
-    console.log(`[EvalEngine] Evaluating Q${pair.questionNumber} (${i + 1}/${pairs.length})...`);
+        results[idx] = await evaluateAnswer({
+          questionNumber: pair.questionNumber,
+          questionText: pair.questionLabel || `Question ${pair.questionNumber} from: ${questionText.slice(0, 500)}`,
+          studentAnswer: pair.answer,
+          referenceAnswer: answerKeyText,
+          maxMarks: perQuestionMax,
+          model,
+          temperature,
+          strictness,
+        });
 
-    const result = await evaluateAnswer({
-      questionNumber: pair.questionNumber,
-      questionText: pair.questionLabel || `Question ${pair.questionNumber} from: ${questionText.slice(0, 500)}`,
-      studentAnswer: pair.answer,
-      referenceAnswer: answerKeyText,
-      maxMarks: perQuestionMax,
-      model,
-      temperature,
-      strictness,
-    });
-
-    results.push(result);
-
-    // Report progress (evaluation is 60-90% of the total pipeline)
-    const evalProgress = 60 + Math.round(((i + 1) / pairs.length) * 30);
-    await onProgress(evalProgress);
+        completed++;
+        const evalProgress = 60 + Math.round((completed / pairs.length) * 30);
+        await onProgress(evalProgress);
+      })
+    );
   }
 
   console.log(`[EvalEngine] ✓ Evaluated ${results.length} answers`);

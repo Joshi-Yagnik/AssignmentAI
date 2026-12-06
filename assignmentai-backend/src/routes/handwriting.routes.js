@@ -38,28 +38,52 @@ router.post(
         return res.status(400).json({ error: 'Submission has no uploaded file' });
       }
 
-      // Check if already processing
+      // Check if already processing (ignore stale locks older than 3 minutes)
       const { data: existing } = await supabaseAdmin
         .from('handwriting_reports')
-        .select('status')
+        .select('status, updated_at')
         .eq('submission_id', submissionId)
         .single();
 
-      if (existing?.status === 'processing') {
+      const STALE_LOCK_MS = 3 * 60 * 1000;
+      const isFreshProcessing =
+        existing?.status === 'processing' &&
+        existing?.updated_at &&
+        (Date.now() - new Date(existing.updated_at).getTime()) < STALE_LOCK_MS;
+
+      if (isFreshProcessing) {
         return res.status(409).json({ error: 'Evaluation is already in progress for this submission' });
       }
 
-      // Start evaluation (fire-and-forget, respond immediately)
+      // Mark as 'processing' BEFORE sending 202 so immediate status polls see 'processing'
+      await supabaseAdmin
+        .from('handwriting_reports')
+        .upsert(
+          { submission_id: submissionId, status: 'processing', updated_at: new Date().toISOString() },
+          { onConflict: 'submission_id' }
+        );
+
+      const evaluationPromise = evaluateHandwrittenSubmission(submissionId).catch((err) => {
+        console.error(`[HandwritingRoute] Evaluation failed for ${submissionId}:`, err.message);
+      });
+
+      // Register background promise with Vercel's runtime waitUntil context when present
+      // so the serverless function is NOT frozen after res.status(202).json() completes.
+      const vercelCtx = globalThis[Symbol.for('@vercel/request-context')]?.get?.();
+      if (vercelCtx?.waitUntil) {
+        vercelCtx.waitUntil(evaluationPromise);
+      }
+
       res.status(202).json({
         message: 'Handwriting evaluation started',
         submission_id: submissionId,
         status: 'processing',
       });
 
-      // Run evaluation in background
-      evaluateHandwrittenSubmission(submissionId).catch((err) => {
-        console.error(`[HandwritingRoute] Background evaluation failed for ${submissionId}:`, err.message);
-      });
+      // Fallback keep-alive when running outside Vercel's waitUntil context
+      if (!vercelCtx?.waitUntil && process.env.VERCEL) {
+        await evaluationPromise;
+      }
 
     } catch (err) {
       console.error('[HandwritingRoute] Error starting evaluation:', err.message);

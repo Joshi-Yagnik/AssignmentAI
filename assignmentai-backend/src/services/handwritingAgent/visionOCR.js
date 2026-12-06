@@ -9,7 +9,12 @@
 const fetch = require('node-fetch');
 
 const GROK_API_URL = 'https://api.x.ai/v1/chat/completions';
-const VISION_MODEL = 'grok-2-vision-1212'; // xAI vision-capable model
+const VISION_MODELS = [
+  process.env.GROK_VISION_MODEL,
+  'grok-4-1-fast',
+  'grok-4',
+  'grok-2-vision-1212',
+].filter(Boolean);
 
 /**
  * Extract handwritten text from a single page image using Grok Vision.
@@ -52,39 +57,55 @@ Respond ONLY with a JSON object:
   "notes": "<any observations about handwriting quality, diagrams found, or issues>"
 }`;
 
-  const res = await fetch(GROK_API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: VISION_MODEL,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            {
-              type: 'image_url',
-              image_url: {
-                url: `data:${mimeType};base64,${base64Image}`,
-              },
-            },
-          ],
-        },
-      ],
-      temperature: 0.1,
-      max_tokens: 4000,
-    }),
-  });
+  let json = null;
+  let lastError = null;
 
-  if (!res.ok) {
+  for (const model of VISION_MODELS) {
+    const res = await fetch(GROK_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              {
+                type: 'image_url',
+                image_url: {
+                  url: `data:${mimeType};base64,${base64Image}`,
+                },
+              },
+            ],
+          },
+        ],
+        temperature: 0.1,
+        max_tokens: 4000,
+      }),
+    });
+
+    if (res.ok) {
+      json = await res.json();
+      break;
+    }
+
     const errBody = await res.text();
-    throw new Error(`Grok Vision API error ${res.status}: ${errBody}`);
+    lastError = new Error(`Grok Vision API error ${res.status} (${model}): ${errBody}`);
+    // Retry with next fallback model if model is retired/not found (400/404)
+    if (res.status === 404 || (res.status === 400 && /model|deprecated|not found/i.test(errBody))) {
+      console.warn(`[VisionOCR] Model ${model} unavailable (${res.status}), trying fallback...`);
+      continue;
+    }
+    throw lastError;
   }
 
-  const json = await res.json();
+  if (!json) {
+    throw lastError || new Error('All Grok Vision models failed');
+  }
   const rawContent = json.choices?.[0]?.message?.content || '';
   const cleaned = rawContent.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
 

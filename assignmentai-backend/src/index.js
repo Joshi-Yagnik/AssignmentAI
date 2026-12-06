@@ -28,8 +28,10 @@ const requestsRoutes = require('./routes/requests.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const handwritingRoutes = require('./routes/handwriting.routes');
 
-// Start background grading worker (BullMQ + Redis)
-require('./workers/gradingWorker');
+// Start background grading worker (BullMQ + Redis) only outside serverless
+if (!process.env.VERCEL) {
+  require('./workers/gradingWorker');
+}
 
 const app = express();
 
@@ -93,9 +95,11 @@ const io = new Server(server, {
 const socketManager = require('./sockets/socketManager');
 socketManager.init(io);
 
-// Initialize Viva Scheduler (Auto start/end/notify)
-const vivaScheduler = require('./services/vivaScheduler');
-vivaScheduler.initScheduler();
+// Initialize Viva Scheduler & HTTP server only when running as a persistent server (not Vercel serverless)
+if (!process.env.VERCEL) {
+  const vivaScheduler = require('./services/vivaScheduler');
+  vivaScheduler.initScheduler();
+}
 
 // Global Socket Connection Handler for Rooms
 io.on('connection', (socket) => {
@@ -134,7 +138,11 @@ async function ensureStorageBuckets() {
   }
 }
 
-server.listen(PORT, async () => {
-  console.log(`Server running on port ${PORT}`);
-  await ensureStorageBuckets();
-});
+if (!process.env.VERCEL && require.main === module) {
+  server.listen(PORT, async () => {
+    console.log(`Server running on port ${PORT}`);
+    await ensureStorageBuckets();
+  });
+}
+
+module.exports = app;

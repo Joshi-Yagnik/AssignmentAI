@@ -92,12 +92,58 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
 
     // ── Step 3: Download student PDF ───────────────────────────────
     console.log('[HandwritingAgent] Downloading student PDF...');
-    const pdfBuffer = await downloadBuffer('submissions', submission.file_url);
+    const fileUrl = submission.file_url;
+    const pdfBuffer = await downloadBuffer('submissions', fileUrl);
     await onProgress(15);
 
-    // ── Step 4: Convert PDF to images ──────────────────────────────
-    console.log('[HandwritingAgent] Converting PDF to page images...');
-    const pageImages = await convertPdfToImages(pdfBuffer, { scale: 2 });
+    // Detect file extension so we know whether to treat it as image or PDF
+    const fileExt = (() => {
+      const urlPath = fileUrl.split('?')[0]; // strip query params
+      const parts = urlPath.split('.');
+      return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
+    })();
+    const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'bmp', 'tiff', 'tif', 'webp'];
+    const isImageFile = IMAGE_EXTS.includes(fileExt);
+
+    // ── Step 4: Convert to page images (with Vercel-safe fallback) ──────
+    //
+    // pdf-to-img requires native system libraries (Poppler/Cairo/Canvas)
+    // that are NOT available in Vercel serverless containers.
+    // Strategy:
+    //   • Image file (jpg/png/…) → wrap directly as a single "page image"
+    //   • PDF → try pdf-to-img; if it throws (Vercel/serverless), fall back
+    //     to pdf-parse text extraction and use text-mode evaluation instead.
+    //
+    let pageImages = [];
+    let textModeFallback = '';
+    let usedTextFallback = false;
+    let fallbackPageCount = 0;
+
+    if (isImageFile) {
+      console.log(`[HandwritingAgent] Image file detected (${fileExt}) — using directly as page image.`);
+      const base64 = pdfBuffer.toString('base64');
+      const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', bmp: 'image/bmp', webp: 'image/webp', tiff: 'image/tiff', tif: 'image/tiff' };
+      pageImages = [{ pageNumber: 1, base64, mimeType: mimeMap[fileExt] || 'image/jpeg' }];
+    } else {
+      // PDF path
+      try {
+        console.log('[HandwritingAgent] Converting PDF to page images via pdf-to-img...');
+        pageImages = await convertPdfToImages(pdfBuffer, { scale: 2 });
+        console.log(`[HandwritingAgent] pdf-to-img succeeded: ${pageImages.length} page(s) extracted.`);
+      } catch (pdfImgErr) {
+        // pdf-to-img failed — most likely due to missing native libs on Vercel.
+        // Fall back to pdf-parse text extraction and skip the vision OCR step.
+        console.warn(
+          '[HandwritingAgent] pdf-to-img failed (serverless env / missing native libs).',
+          'Falling back to pdf-parse text extraction. Error:', pdfImgErr.message
+        );
+        usedTextFallback = true;
+        const rawText = await extractTextFromPdf(pdfBuffer);
+        textModeFallback = rawText.trim();
+        fallbackPageCount = textModeFallback ? 1 : 0;
+        console.log(`[HandwritingAgent] Text-mode fallback: extracted ${textModeFallback.length} chars via pdf-parse.`);
+      }
+    }
     await onProgress(25);
 
     // ── Step 5: Download question paper & answer key (text) ────────
@@ -123,13 +169,61 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
     }
     await onProgress(30);
 
-    // ── Step 6: Vision OCR — extract handwritten text ──────────────
-    console.log('[HandwritingAgent] Running Vision OCR on all pages...');
-    const ocrResult = await extractAllPages(pageImages, { questionText });
+    // ── Step 6: Vision OCR — or text-mode fallback ────────────────
+    //
+    // Normal path  : send page images to Grok Vision API (visionOCR)
+    // Fallback path: pdf-to-img was unavailable (Vercel), use the text
+    //               extracted by pdf-parse in Step 4 instead.
+    //
+    let ocrResult;
+    let failureRecorded = false;
+
+    if (usedTextFallback && pageImages.length === 0) {
+      // ── Text-mode fallback (Vercel / serverless) ─────────────────
+      console.log('[HandwritingAgent] Using text-mode fallback (skipping Vision OCR).');
+
+      if (textModeFallback.length < 10) {
+        // PDF had no extractable text either (pure-image PDF on Vercel: unrecoverable)
+        failureRecorded = true;
+        await supabaseAdmin
+          .from('handwriting_reports')
+          .upsert(
+            {
+              submission_id: submissionId,
+              status: 'failed',
+              ocr_confidence: 0,
+              pages_processed: 0,
+              question_results: [],
+              total_marks: 0,
+              max_marks: assignment.max_marks || 100,
+              overall_percentage: 0,
+              performance_level: 'Unreadable',
+              suggestions: [
+                'This PDF appears to be a scanned/handwritten image PDF and native PDF rendering is unavailable in the serverless environment. Please re-submit as a JPG/PNG image or host the backend on Render/Railway.',
+              ],
+            },
+            { onConflict: 'submission_id' }
+          );
+        throw new Error('Submission is a scanned/image-only PDF and native PDF rendering is unavailable.');
+      }
+
+      ocrResult = {
+        fullText: textModeFallback,
+        avgConfidence: 0.70,  // pdf-parse is reliable for typed text, lower for scanned
+        pages: [],
+      };
+    } else {
+      // ── Normal Vision OCR path ────────────────────────────────────
+      console.log('[HandwritingAgent] Running Vision OCR on all pages...');
+      ocrResult = await extractAllPages(pageImages, { questionText });
+    }
     await onProgress(55);
+
+    const pagesProcessed = pageImages.length || fallbackPageCount;
 
     if (!ocrResult.fullText || ocrResult.fullText.trim().length < 10) {
       // No readable text found
+      failureRecorded = true;
       await supabaseAdmin
         .from('handwriting_reports')
         .upsert(
@@ -137,13 +231,13 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
             submission_id: submissionId,
             status: 'failed',
             ocr_confidence: ocrResult.avgConfidence,
-            pages_processed: pageImages.length,
+            pages_processed: pagesProcessed,
             question_results: [],
             total_marks: 0,
             max_marks: assignment.max_marks || 100,
             overall_percentage: 0,
             performance_level: 'Unreadable',
-            suggestions: ['The submitted document could not be read. Please resubmit with clearer handwriting.'],
+            suggestions: ['The submitted document could not be read. Please resubmit with clearer handwriting or higher image quality.'],
           },
           { onConflict: 'submission_id' }
         );
@@ -171,7 +265,7 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
         weak_areas: ['Complete Subject Mismatch'],
         suggestions: [relevance.reason, 'Zero marks awarded because the submission does not answer the assigned topic.'],
         ocr_confidence: ocrResult.avgConfidence,
-        pages_processed: pageImages.length,
+        pages_processed: pagesProcessed,
         needs_manual_review: true,
         is_relevant: false
       };
@@ -255,7 +349,7 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
           weak_areas: finalReport.weak_areas,
           suggestions: finalReport.suggestions,
           ocr_confidence: finalReport.ocr_confidence,
-          pages_processed: pageImages.length,
+          pages_processed: pagesProcessed,
           is_relevant: true,
         },
         { onConflict: 'submission_id' }
@@ -289,12 +383,22 @@ async function evaluateHandwrittenSubmission(submissionId, onProgress = async ()
   } catch (err) {
     // Mark as failed on error
     console.error(`[HandwritingAgent] ✗ Failed for ${submissionId}:`, err.message);
-    await supabaseAdmin
-      .from('handwriting_reports')
-      .upsert(
-        { submission_id: submissionId, status: 'failed' },
-        { onConflict: 'submission_id' }
-      ).catch(() => {});
+    if (!failureRecorded) {
+      try {
+        await supabaseAdmin
+          .from('handwriting_reports')
+          .upsert(
+            {
+              submission_id: submissionId,
+              status: 'failed',
+              suggestions: [err.message || 'Handwriting evaluation failed unexpectedly.'],
+            },
+            { onConflict: 'submission_id' }
+          );
+      } catch (dbErr) {
+        console.error('[HandwritingAgent] Failed to persist failure status:', dbErr.message);
+      }
+    }
     throw err;
   }
 }
